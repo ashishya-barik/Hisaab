@@ -1,4 +1,4 @@
-# PaisaTrack (static sample)
+# Hisaab (static sample)
 
 Next.js app for daily expenses, income, EMIs and balance. Sample data only, no database yet.
 
@@ -12,9 +12,11 @@ Sign in with empty fields. Pick "Super admin" on the sign-in screen for the admi
 - app/            screens (login, register, dashboard, expenses, income, emi, balance, reports, admin)
 - components/     layout, forms, chart, Logo.js (dummy logo)
 - lib/calc.js     all money calculations
-- lib/data.js     sample data; TODAY is fixed at 2026-12-14
+- lib/data.js     sample data; TODAY is the current date
 - lib/store.js    in-memory store, to be replaced by API routes + MongoDB
-- app/globals.css colours (three themes to choose from)
+- app/globals.css colours (light and dark themes)
+- lib/alert.js    SweetAlert2 helpers for every add / delete message
+- app/(app)/settings  profile and currency
 
 ## Calculation rules
 - Balance = income received - expenses - EMIs whose date has passed.

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { TODAY, PAYMENT_TYPES, EMI_TYPES, EMI_NAME_LABEL, UPI_APPS, BANKS } from '@/lib/data';
 import { lastDay } from '@/lib/calc';
-import { pad } from '@/lib/format';
+import { pad, currencySymbol } from '@/lib/format';
 import { Segmented } from './ui';
 
 function useFields(initial) {
@@ -37,7 +37,7 @@ export function ExpenseForm({ onDone }) {
   );
   return (
     <form onSubmit={save}>
-      <Amount label="Payment amount (₹)" bind={bind('amount')} />
+      <Amount label={`Payment amount (${currencySymbol()})`} bind={bind('amount')} />
       <div className="field"><span>Payment type</span>
         <Segmented label="Payment type" value={f.type} onChange={(type) => setF({ ...f, type })} options={PAYMENT_TYPES.map((p) => [p, p])} />
       </div>
@@ -78,7 +78,7 @@ export function IncomeForm({ onDone }) {
     <form onSubmit={save}>
       <Segmented label="Income type" value={kind} onChange={setKind}
         options={[['salary', 'Fixed salary'], ['daily', 'Daily wage'], ['extra', 'Extra / OT']]} />
-      <Amount label={kind === 'salary' ? 'Amount per month (₹)' : kind === 'daily' ? 'Amount per day (₹)' : 'Amount (₹)'} bind={bind('amount')} />
+      <Amount label={kind === 'salary' ? `Amount per month (${currencySymbol()})` : kind === 'daily' ? `Amount per day (${currencySymbol()})` : `Amount (${currencySymbol()})`} bind={bind('amount')} />
       {kind === 'extra' && <Field label="Date"><input {...bind('date')} type="date" max={TODAY} required /></Field>}
       {kind === 'salary' && <Field label="Salary day of the month"><input {...bind('payDay')} type="number" min="1" max="31" required /></Field>}
       {kind === 'daily' && (
@@ -120,8 +120,8 @@ export function EmiForm({ onDone }) {
     <form onSubmit={save}>
       <Field label="EMI type"><select {...bind('type')}>{EMI_TYPES.map((t) => <option key={t}>{t}</option>)}</select></Field>
       <Field label={EMI_NAME_LABEL[f.type]}><input {...bind('name')} placeholder={EMI_NAME_LABEL[f.type]} /></Field>
-      <Amount label="Total amount of EMI (₹)" bind={bind('total')} />
-      <Amount label="EMI amount per month (₹)" bind={bind('amount')} />
+      <Amount label={`Total amount of EMI (${currencySymbol()})`} bind={bind('total')} />
+      <Amount label={`EMI amount per month (${currencySymbol()})`} bind={bind('amount')} />
       <Field label="EMI date (day of the month)"><input {...bind('dueDay')} type="number" min="1" max="31" required /></Field>
       <div className="two">
         <Field label="Start date"><input {...bind('start')} type="date" required /></Field>

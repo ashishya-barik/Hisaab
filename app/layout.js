@@ -1,7 +1,7 @@
 import './globals.css';
 import { StoreProvider } from '@/lib/store';
 
-export const metadata = { title: 'PaisaTrack', description: 'Daily expense, income and EMI manager' };
+export const metadata = { title: 'Hisaab', description: 'Daily expense, income and EMI manager' };
 export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
 export default function RootLayout({ children }) {
