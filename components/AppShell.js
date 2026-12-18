@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { LayoutDashboard, ReceiptText, HandCoins, CalendarClock, Scale, ChartColumn, Users, Settings, Ellipsis, LogOut, Plus } from 'lucide-react';
+import { LayoutDashboard, ReceiptText, HandCoins, Landmark, Scale, ChartColumn, Users, Settings, Ellipsis, LogOut, Plus } from 'lucide-react';
 import Logo from './Logo';
 import Avatar from './Avatar';
 import ThemeSwitch from './ThemeSwitch';
@@ -10,10 +10,10 @@ import { Sheet } from './ui';
 import { ExpenseForm } from './forms';
 import { useStore } from '@/lib/store';
 
-const ICONS = { dashboard: LayoutDashboard, expenses: ReceiptText, income: HandCoins, emi: CalendarClock, balance: Scale, reports: ChartColumn, admin: Users, settings: Settings };
+const ICONS = { dashboard: LayoutDashboard, expenses: ReceiptText, income: HandCoins, loan: Landmark, balance: Scale, reports: ChartColumn, admin: Users, settings: Settings };
 const Icon = ({ name, size = 20 }) => { const C = ICONS[name]; return <C size={size} strokeWidth={1.75} aria-hidden="true" />; };
 
-const CUSTOMER = [['dashboard', 'Dashboard'], ['expenses', 'Expenses'], ['income', 'Income'], ['emi', 'EMI'], ['balance', 'Balance'], ['reports', 'Reports']];
+const CUSTOMER = [['dashboard', 'Dashboard'], ['expenses', 'Expenses'], ['income', 'Income'], ['loan', 'Loan'], ['balance', 'Balance'], ['reports', 'Reports']];
 const ADMIN = [['admin', 'Customers']];
 const SETTINGS = ['settings', 'Settings'];
 

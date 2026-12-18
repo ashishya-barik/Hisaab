@@ -24,7 +24,7 @@ export default function Reports() {
         <Stat label="Savings" value={savings} tone="hero" note={`${rate(savings, income)} of income saved`} />
         <Stat label="Income" value={income} tone="good" />
         <Stat label="Expenses" value={sum('expenses')} tone="bad" />
-        <Stat label="EMI paid" value={sum('emi')} />
+        <Stat label="Loan paid" value={sum('loan')} />
       </div>
       <section className="card"><h2>Income and spending, {year}</h2>
         <BarChart key={year} data={rows.map((r) => ({ label: r.label[0], name: r.label, income: r.income, spent: r.spent }))} />
@@ -32,11 +32,11 @@ export default function Reports() {
       <section className="card">
         <h2>Monthly savings</h2>
         <div className="scroll"><table>
-          <thead><tr><th>Month</th><th>Income</th><th>Expenses</th><th>EMI</th><th>Savings</th><th>Saved</th></tr></thead>
+          <thead><tr><th>Month</th><th>Income</th><th>Expenses</th><th>Loan</th><th>Savings</th><th>Saved</th></tr></thead>
           <tbody>{rows.map((r) => (
-            <tr key={r.label}><td>{r.label}</td><td>{inr(r.income)}</td><td>{inr(r.expenses)}</td><td>{inr(r.emi)}</td><td>{inr(r.balance)}</td><td>{rate(r.balance, r.income)}</td></tr>
+            <tr key={r.label}><td>{r.label}</td><td>{inr(r.income)}</td><td>{inr(r.expenses)}</td><td>{inr(r.loan)}</td><td>{inr(r.balance)}</td><td>{rate(r.balance, r.income)}</td></tr>
           ))}</tbody>
-          <tfoot><tr><td>Total</td><td>{inr(income)}</td><td>{inr(sum('expenses'))}</td><td>{inr(sum('emi'))}</td><td>{inr(savings)}</td><td>{rate(savings, income)}</td></tr></tfoot>
+          <tfoot><tr><td>Total</td><td>{inr(income)}</td><td>{inr(sum('expenses'))}</td><td>{inr(sum('loan'))}</td><td>{inr(savings)}</td><td>{rate(savings, income)}</td></tr></tfoot>
         </table></div>
       </section>
     </>

@@ -14,7 +14,7 @@ export default function BarChart({ data }) {
   return (
     <div className="chart">
       <div className="legend">
-        <span><i className="in" />Income</span><span><i className="out" />Spent (incl. EMI)</span>
+        <span><i className="in" />Income</span><span><i className="out" />Spent (incl. loan)</span>
       </div>
       <p className="readout" aria-live="polite">
         {active ? `${active.name}: income ${inr(active.income)}, spent ${inr(active.spent)}` : 'Tap a bar to see the figures'}
