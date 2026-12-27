@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { LogoMark, APP_NAME, TAGLINE } from './Logo';
+import { InstallButton } from './Install';
 import { api } from '@/lib/client';
 import { showError } from '@/lib/alert';
 
@@ -104,6 +105,7 @@ export default function AuthForm({ mode: initial }) {
           {isLogin ? 'New here? ' : 'Already registered? '}
           <button type="button" onClick={() => go(isLogin ? 'register' : 'login')}>{isLogin ? 'Create an account' : 'Sign in'}</button>
         </p>
+        <InstallButton variant="link" />
       </div>
     </div>
   );

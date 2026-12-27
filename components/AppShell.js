@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { LayoutDashboard, ReceiptText, HandCoins, Landmark, Scale, ChartColumn, Users, Settings, Ellipsis, LogOut, Plus, PanelLeftClose, PanelLeftOpen, ChevronDown } from 'lucide-react';
+import { InstallButton } from './Install';
 import Logo from './Logo';
 import Avatar from './Avatar';
 import ThemeSwitch from './ThemeSwitch';
@@ -107,6 +108,7 @@ export default function AppShell({ children }) {
           <div className="topbar-right">
             {today && <span className="topbar-date">{today}</span>}
             <span className="chip">{roleName}</span>
+            <InstallButton variant="bar" />
             <button type="button" className="logout-btn" onClick={signOut}><LogOut size={17} strokeWidth={1.75} aria-hidden="true" />Sign out</button>
           </div>
         </header>
@@ -140,6 +142,7 @@ export default function AppShell({ children }) {
       {sheet === 'more' && (
         <Sheet title="More" onClose={() => setSheet(null)}>
           {!isAdmin && <div className="more-links">{[CUSTOMER[2], CUSTOMER[3], CUSTOMER[5], SETTINGS].map((n) => link(n, () => setSheet(null)))}</div>}
+          <InstallButton variant="sheet" />
           <button type="button" className="btn ghost" onClick={signOut}>Sign out</button>
         </Sheet>
       )}
