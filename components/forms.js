@@ -1,9 +1,9 @@
 'use client';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { TODAY, PAYMENT_METHODS, EXPENSE_TYPES, LOAN_TYPES, LOAN_NAME_LABEL, UPI_APPS, BANKS } from '@/lib/data';
 import { lastDay, loanInfo } from '@/lib/calc';
-import { pad, money, currencySymbol } from '@/lib/format';
+import { pad, money, currencySymbol, currencyDecimals, currencyLocale } from '@/lib/format';
 import { Segmented } from './ui';
 
 function useFields(initial) {
@@ -13,9 +13,57 @@ function useFields(initial) {
 }
 
 const Field = ({ label, children }) => <label className="field"><span>{label}</span>{children}</label>;
-const Amount = ({ label, bind, ...extra }) => (
-  <Field label={label}><input {...bind} type="number" inputMode="decimal" min="1" step="any" placeholder="0" required {...extra} /></Field>
-);
+const LIMIT = 100; // longest text allowed in remarks, transaction ID, reference number and loan name
+
+// Amount box: only digits and the decimal places of the chosen currency can be typed. Digits are grouped with commas
+// in the currency's style (1,50,000.00 for rupees, 150,000.00 for dollars). The value kept by the form has no commas.
+function Amount({ label, bind, value, readOnly, ...extra }) {
+  const d = currencyDecimals();
+  const locale = currencyLocale();
+  const raw = String(value ?? bind.value ?? '');
+  const input = useRef(null);
+  const caret = useRef(null); // how many digits are before the cursor, so typing in the middle keeps its place
+  const [, redraw] = useState(0);
+
+  const clean = (text) => {
+    let t = String(text).replace(d ? /[^\d.]/g : /\D/g, '');
+    const dot = t.indexOf('.');
+    if (dot >= 0) t = t.slice(0, dot + 1) + t.slice(dot + 1).replace(/\./g, '').slice(0, d);
+    return t.replace(/^0+(?=\d)/, '').slice(0, 13);
+  };
+  const group = (r) => {
+    const [whole, decimals] = r.split('.');
+    const g = whole === '' ? '' : Number(whole).toLocaleString(locale);
+    return decimals === undefined ? g : `${g}.${decimals}`;
+  };
+  const fixed = (r) => (r !== '' && Number(r) > 0 ? Number(r).toFixed(d) : r);
+  const shown = group(readOnly ? fixed(raw) : raw);
+
+  const change = (e) => {
+    const { value: typed, selectionStart } = e.target;
+    const next = clean(typed.replace(/,/g, ''));
+    caret.current = Math.min(clean(typed.slice(0, selectionStart).replace(/,/g, '')).length, next.length);
+    bind.onChange({ target: { value: next } });
+    redraw((n) => n + 1);
+  };
+  useLayoutEffect(() => {
+    if (caret.current === null || !input.current) return;
+    let seen = 0, pos = 0;
+    while (pos < shown.length && seen < caret.current) { if (shown[pos] !== ',') seen++; pos++; }
+    input.current.setSelectionRange(pos, pos);
+    caret.current = null;
+  });
+
+  return (
+    <Field label={label}>
+      <input ref={input} id={bind.id} value={shown} readOnly={readOnly} required autoComplete="off"
+        inputMode={d ? 'decimal' : 'numeric'} placeholder={(0).toFixed(d)}
+        pattern={d ? `(?=.*[1-9])[\\d,]*\\.?\\d{0,${d}}` : '(?=.*[1-9])[\\d,]+'}
+        title={d ? `Enter an amount above zero with up to ${d} decimal places` : 'Enter a whole amount above zero'}
+        onChange={change} onBlur={() => !readOnly && bind.onChange({ target: { value: fixed(raw) } })} {...extra} />
+    </Field>
+  );
+}
 
 export function ExpenseForm({ onDone }) {
   const { add, state } = useStore();
@@ -66,17 +114,17 @@ export function ExpenseForm({ onDone }) {
       </div>
       {f.method === 'UPI' && (<>
         {pick('app', 'UPI app', UPI_APPS)}
-        <Field label="UPI transaction ID (optional)"><input {...bind('txnId')} placeholder="e.g. 4123 4567 8901" autoComplete="off" /></Field>
+        <Field label="UPI transaction ID (optional)"><input {...bind('txnId')} maxLength={LIMIT} placeholder="e.g. 4123 4567 8901" autoComplete="off" /></Field>
       </>)}
       {f.method === 'NEFT' && (<>
         {pick('bank', 'Bank', BANKS)}
-        <Field label="Reference number (optional)"><input {...bind('ref')} placeholder="UTR / reference number" autoComplete="off" /></Field>
+        <Field label="Reference number (optional)"><input {...bind('ref')} maxLength={LIMIT} placeholder="UTR / reference number" autoComplete="off" /></Field>
       </>)}
       {f.method === 'Card' && (<>
         {pick('bank', 'Card bank', BANKS)}
         <Field label="Card number, last 4 digits (optional)"><input {...bind('last4')} inputMode="numeric" maxLength={4} pattern="[0-9]{4}" placeholder="1234" autoComplete="off" /></Field>
       </>)}
-      <Field label="Remarks"><input {...bind('remarks')} placeholder="What was it for?" /></Field>
+      <Field label="Remarks"><input {...bind('remarks')} maxLength={LIMIT} placeholder="What was it for?" /></Field>
       <Field label="Date"><input {...bind('date')} type="date" max={TODAY} required /></Field>
       <button className="btn" disabled={isLoan && !loan}>Save expense</button>
     </form>
@@ -108,7 +156,7 @@ export function IncomeForm({ onDone }) {
       {kind === 'extra' && <Field label="Date"><input {...bind('date')} type="date" max={TODAY} required /></Field>}
       {kind === 'salary' && <Field label="Salary day of the month"><input {...bind('payDay')} type="number" min="1" max="31" required /></Field>}
       {kind !== 'extra' && <Field label="Start date"><input {...bind('start')} type="date" required /></Field>}
-      <Field label="Remarks"><input {...bind('remarks')} placeholder={kind === 'extra' ? 'Overtime, extra duty…' : 'Name of this income'} /></Field>
+      <Field label="Remarks"><input {...bind('remarks')} maxLength={LIMIT} placeholder={kind === 'extra' ? 'Overtime, extra duty…' : 'Name of this income'} /></Field>
       <p className="meta">Active income type: {mode === 'salary' ? 'Fixed salary' : 'Daily wage'}. You can change it in Settings.</p>
       <button className="btn">Save income</button>
     </form>
@@ -143,9 +191,9 @@ export function LoanForm({ onDone }) {
   return (
     <form onSubmit={save}>
       <Field label="Loan type"><select {...bind('type')}>{LOAN_TYPES.map((t) => <option key={t}>{t}</option>)}</select></Field>
-      <Field label={LOAN_NAME_LABEL[f.type]}><input {...bind('name')} placeholder={LOAN_NAME_LABEL[f.type]} /></Field>
+      <Field label={LOAN_NAME_LABEL[f.type]}><input {...bind('name')} maxLength={LIMIT} placeholder={LOAN_NAME_LABEL[f.type]} /></Field>
       <Amount label={`Total amount of loan (${currencySymbol()})`} bind={bind('total')} />
-      <Amount label={`EMI amount per month (${currencySymbol()})`} bind={bind('amount')} max={f.total || undefined} aria-invalid={tooHigh} />
+      <Amount label={`EMI amount per month (${currencySymbol()})`} bind={bind('amount')} aria-invalid={tooHigh} />
       {tooHigh && <p className="error">EMI amount cannot be more than the total amount of the loan ({money(+f.total)}).</p>}
       <Field label="EMI date (day of the month)"><input {...bind('dueDay')} type="number" min="1" max="31" required /></Field>
       <div className="two">
