@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { LayoutDashboard, ReceiptText, HandCoins, Landmark, Scale, ChartColumn, Users, Settings, Ellipsis, LogOut, Plus, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { LayoutDashboard, ReceiptText, HandCoins, Landmark, Scale, ChartColumn, Users, Settings, Ellipsis, LogOut, Plus, PanelLeftClose, PanelLeftOpen, ChevronDown } from 'lucide-react';
 import Logo from './Logo';
 import Avatar from './Avatar';
 import ThemeSwitch from './ThemeSwitch';
@@ -17,6 +17,7 @@ const Icon = ({ name, size = 20 }) => { const C = ICONS[name]; return <C size={s
 const CUSTOMER = [['dashboard', 'Dashboard'], ['expenses', 'Expenses'], ['income', 'Income'], ['loan', 'Loan'], ['balance', 'Balance'], ['reports', 'Reports']];
 const ADMIN = [['admin', 'Dashboard'], ['users', 'Users']];
 const SETTINGS = ['settings', 'Settings'];
+const SETTINGS_MENU = [['settings/profile', 'Profile'], ['settings/application', 'Application Settings']]; // super admin submenu
 
 export default function AppShell({ children }) {
   const path = usePathname();
@@ -46,13 +47,29 @@ export default function AppShell({ children }) {
 
   // The super admin only has the Users and Settings modules
   useEffect(() => {
-    if (isAdmin && !['/admin', '/users', '/settings'].includes(path)) router.replace('/admin');
+    if (isAdmin && !['/admin', '/users'].includes(path) && !path.startsWith('/settings')) router.replace('/admin');
   }, [isAdmin, path, router]);
 
   const link = ([key, label], close) => (
-    <Link key={key} href={`/${key}`} onClick={close} title={label} aria-current={path === `/${key}` ? 'page' : undefined}>
+    <Link key={key} href={`/${key}`} onClick={close} title={label} aria-current={path === `/${key}` || (key === 'settings' && path.startsWith('/settings/')) ? 'page' : undefined}>
       <Icon name={key} /><span>{label}</span>
     </Link>
+  );
+  // Super admin: Settings opens a submenu (Profile, Application Settings) while you are inside it
+  const inSettings = path.startsWith('/settings');
+  const settingsMenu = (
+    <div key="settings" className={inSettings ? 'nav-group open' : 'nav-group'}>
+      <Link href="/settings/profile" title="Settings" aria-current={inSettings ? 'page' : undefined} aria-expanded={inSettings}>
+        <Icon name="settings" /><span>Settings</span><ChevronDown className="chev" size={16} aria-hidden="true" />
+      </Link>
+      {inSettings && (
+        <div className="sub-nav">
+          {SETTINGS_MENU.map(([key, label]) => (
+            <Link key={key} href={`/${key}`} aria-current={path === `/${key}` ? 'page' : undefined}><span>{label}</span></Link>
+          ))}
+        </div>
+      )}
+    </div>
   );
   const moreButton = <button type="button" onClick={() => setSheet('more')}><Ellipsis size={20} strokeWidth={1.75} aria-hidden="true" /><span>More</span></button>;
   const SidebarIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
@@ -61,7 +78,7 @@ export default function AppShell({ children }) {
     <div className={collapsed ? 'shell collapsed' : 'shell'}>
       <aside className="side">
         <Logo light tagline />
-        <nav aria-label="Main">{nav.map((n) => link(n))}</nav>
+        <nav aria-label="Main">{nav.map((n) => (isAdmin && n === SETTINGS ? settingsMenu : link(n)))}</nav>
         <Link href="/settings" className="user" title={profile.name}>
           <Avatar profile={profile} />
           <span><strong>{profile.name}</strong><small>{roleName}</small></span>

@@ -1,9 +1,12 @@
-// Hisaab logo: a receipt with a gold line. The mark is plain SVG with solid fills,
-// so it works on server and client and can be used several times on one page.
+'use client';
+// Hisaab logo: a receipt with a gold line. The super admin can replace the mark in Settings.
+import { useBrand } from './BrandProvider';
+
 export const APP_NAME = 'Hisaab';
 export const TAGLINE = 'Expenses Management System';
 
-export function LogoMark({ size = 38 }) {
+// The built-in mark (plain SVG, solid fills)
+export function DefaultMark({ size = 38 }) {
   return (
     <svg className="logo-svg" width={size} height={size} viewBox="0 0 52 52" aria-hidden="true" focusable="false">
       <rect width="52" height="52" rx="15" fill="#2b2b2b" />
@@ -13,6 +16,12 @@ export function LogoMark({ size = 38 }) {
       <path d="M19 31h8" stroke="#d4ae4a" strokeWidth="4" strokeLinecap="round" />
     </svg>
   );
+}
+
+export function LogoMark({ size = 38 }) {
+  const { logo } = useBrand();
+  if (logo) return <img className="logo-svg logo-img" src={`/brand/logo?v=${logo}`} width={size} height={size} alt="" />;
+  return <DefaultMark size={size} />;
 }
 
 // light: shown on a dark surface (sidebar, phone header, login). tagline: show "Expenses Management System".

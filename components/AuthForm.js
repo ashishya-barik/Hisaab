@@ -1,29 +1,42 @@
 'use client';
 import { useState } from 'react';
-import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
-import Logo from './Logo';
+import { LogoMark, APP_NAME, TAGLINE } from './Logo';
 import { api } from '@/lib/client';
 import { showError } from '@/lib/alert';
 
-function PasswordField({ id, name, label, autoComplete, minLength }) {
-  const [show, setShow] = useState(false);
+// Floating-label field. The placeholder is a single space so CSS can tell when the box has text.
+function Field({ id, name, label, type = 'text', autoComplete, required = true, minLength, delay = 0, children }) {
   return (
-    <div className="field">
-      <span id={`${id}-label`}>{label}</span>
-      <div className="pw">
-        <input id={id} name={name} type={show ? 'text' : 'password'} aria-labelledby={`${id}-label`} autoComplete={autoComplete} minLength={minLength} required />
-        <button type="button" className="eye" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(!show)}>
-          {show ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-        </button>
-      </div>
-    </div>
+    <label className="au-f au-rise" style={{ animationDelay: `${delay}s` }}>
+      <input id={id} name={name} type={type} placeholder=" " autoComplete={autoComplete} required={required} minLength={minLength} />
+      <span>{label}</span>
+      {children}
+    </label>
   );
 }
 
-export default function AuthForm({ mode }) {
+function PasswordField({ id, name, label, autoComplete, minLength, delay }) {
+  const [show, setShow] = useState(false);
+  return (
+    <Field id={id} name={name} label={label} type={show ? 'text' : 'password'} autoComplete={autoComplete} minLength={minLength} delay={delay}>
+      <button type="button" className="au-eye" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(!show)}>
+        {show ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+      </button>
+    </Field>
+  );
+}
+
+// /login and /register share this screen, so switching tabs slides the pill instead of reloading
+export default function AuthForm({ mode: initial }) {
+  const [mode, setMode] = useState(initial);
   const isLogin = mode === 'login';
   const [busy, setBusy] = useState(false);
+  const go = (m) => {
+    if (m === mode || busy) return;
+    setMode(m);
+    try { window.history.replaceState(null, '', m === 'login' ? '/login' : '/register'); } catch (e) {}
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -49,33 +62,49 @@ export default function AuthForm({ mode }) {
   };
 
   return (
-    <div className="auth">
-      <section className="auth-hero">
-        <Logo light tagline />
-        <h1>Know where your money goes.</h1>
-        <p>Add expenses in seconds, keep track of EMIs and income, and see your balance till today.</p>
-      </section>
-      <section className="auth-card">
-        <h2>{isLogin ? 'Sign in' : 'Create your account'}</h2>
-        <form onSubmit={submit}>
+    <div className="au">
+      <i className="au-orb o1" aria-hidden="true" /><i className="au-orb o2" aria-hidden="true" /><i className="au-orb o3" aria-hidden="true" />
+      <div className="au-card au-rise">
+        <div className="au-brand">
+          <span className="au-ring"><LogoMark size={60} /></span>
+          <b>{APP_NAME}</b>
+          <small>{TAGLINE}</small>
+        </div>
+
+        <div className="au-tabs" role="tablist" aria-label="Sign in or create account">
+          <span className="au-pill" style={{ transform: isLogin ? 'none' : 'translateX(100%)' }} aria-hidden="true" />
+          <button type="button" role="tab" aria-selected={isLogin} onClick={() => go('login')}>Sign in</button>
+          <button type="button" role="tab" aria-selected={!isLogin} onClick={() => go('register')}>Create account</button>
+        </div>
+
+        <div className="au-head au-rise" key={`h-${mode}`}>
+          <h1>{isLogin ? 'Welcome back' : 'Start with a clean slate'}</h1>
+          <p>{isLogin ? 'Sign in to see where your money went today.' : 'Your account starts empty. Add data when you are ready.'}</p>
+        </div>
+
+        <form onSubmit={submit} key={mode}>
           {isLogin ? (
-            <label className="field"><span>Email or mobile number</span><input id="user" name="user" autoComplete="username" required /></label>
+            <Field id="user" name="user" label="Email or mobile number" autoComplete="username" delay={0.04} />
           ) : (<>
-            <label className="field"><span>Full name</span><input id="name" name="name" autoComplete="name" required /></label>
-            <label className="field"><span>Email</span><input id="email" name="email" type="email" autoComplete="email" required /></label>
-            <label className="field"><span>Mobile number (optional)</span><input id="mobile" name="mobile" type="tel" autoComplete="tel" /></label>
+            <Field id="name" name="name" label="Full name" autoComplete="name" delay={0.04} />
+            <Field id="email" name="email" type="email" label="Email" autoComplete="email" delay={0.09} />
+            <Field id="mobile" name="mobile" type="tel" label="Mobile number (optional)" autoComplete="tel" required={false} delay={0.14} />
           </>)}
-          <PasswordField id="password" name="password" label="Password" autoComplete={isLogin ? 'current-password' : 'new-password'} minLength={isLogin ? undefined : 8} />
-          {!isLogin && <PasswordField id="again" name="again" label="Confirm password" autoComplete="new-password" />}
-          <button className="btn" aria-busy={busy} aria-label={busy ? 'Please wait' : undefined}>
-            {busy ? <span className="spinner" aria-hidden="true" /> : isLogin ? 'Sign in' : 'Register'}
-          </button>
+          <PasswordField id="password" name="password" label="Password" autoComplete={isLogin ? 'current-password' : 'new-password'} minLength={isLogin ? undefined : 8} delay={0.1} />
+          {!isLogin && <PasswordField id="again" name="again" label="Confirm password" autoComplete="new-password" delay={0.19} />}
+          <div className="au-rise" style={{ animationDelay: '0.24s' }}>
+            <button className="au-go" aria-busy={busy} aria-label={busy ? 'Please wait' : undefined}>
+              <i aria-hidden="true" />
+              {busy ? <span className="au-spin" aria-hidden="true" /> : <span>{isLogin ? 'Sign in' : 'Register'}</span>}
+            </button>
+          </div>
         </form>
-        <p className="swap">
+
+        <p className="au-swap">
           {isLogin ? 'New here? ' : 'Already registered? '}
-          <Link href={isLogin ? '/register' : '/login'}>{isLogin ? 'Create an account' : 'Sign in'}</Link>
+          <button type="button" onClick={() => go(isLogin ? 'register' : 'login')}>{isLogin ? 'Create an account' : 'Sign in'}</button>
         </p>
-      </section>
+      </div>
     </div>
   );
 }

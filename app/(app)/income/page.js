@@ -1,16 +1,15 @@
 'use client';
 import { useState } from 'react';
-import Link from 'next/link';
 import { useStore } from '@/lib/store';
 import { TODAY } from '@/lib/data';
 import { range, incomeEvents } from '@/lib/calc';
 import { inr, niceDate } from '@/lib/format';
 import { confirmAction } from '@/lib/alert';
-import { PageHead, Stat, Sheet, Row, Empty } from '@/components/ui';
+import { PageHead, Stat, Sheet, Row, Empty, Segmented } from '@/components/ui';
 import { IncomeForm } from '@/components/forms';
 
 export default function Income() {
-  const { state, update } = useStore();
+  const { state, update, chooseIncomeMode } = useStore();
   const [open, setOpen] = useState(false);
   const mode = state.incomeMode;
   const modeName = mode === 'salary' ? 'Fixed salary' : 'Daily wages';
@@ -25,17 +24,36 @@ export default function Income() {
       : await confirmAction(`Stop this ${name}?`, `“${s.name}” will be counted only up to today (${niceDate(TODAY)}). Money already counted stays in your records. You can resume it later.`, 'Yes, stop');
     if (go) update('sources', s.id, { end: s.end ? '' : TODAY });
   };
+  // Ask before switching, and explain what the switch means
+  const changeIncomeType = async (next) => {
+    if (next === mode) return;
+    const hasEntry = state.sources.some((s) => s.kind === next);
+    const ok = next === 'daily'
+      ? await confirmAction('Switch to Daily wage?',
+          `Fixed salary will be switched off and no longer counted in your income. ${hasEntry ? 'Your daily wage entry will be counted again.' : 'You need to add your daily wage below (amount per day).'} Extra / OT income stays as it is.`,
+          'Yes, switch to Daily wage')
+      : await confirmAction('Switch to Fixed salary?',
+          `Daily wage will be switched off and no longer counted in your income. ${hasEntry ? 'Your fixed salary entry will be counted again.' : 'You need to add your fixed salary below (amount per month and salary day).'} Extra / OT income stays as it is.`,
+          'Yes, switch to Fixed salary');
+    if (ok) chooseIncomeMode(next);
+  };
   const sources = state.sources.filter((s) => s.kind === mode); // the other type is switched off
   const extras = state.extras.filter((x) => x.date.startsWith(TODAY.slice(0, 7))).sort((a, b) => b.date.localeCompare(a.date));
 
   return (
     <>
       <PageHead title="Income" sub={`${modeName} and extra work`} action={<button className="btn small" onClick={() => setOpen(true)}>+ Add income</button>} />
+      <section className="card type-card">
+        <div>
+          <h2>Income type</h2>
+          <p className="meta">Choose one. Only the selected type is counted in Income, Balance and Reports. Extra / OT income always counts.</p>
+        </div>
+        <Segmented label="Income type" value={mode} onChange={changeIncomeType} options={[['salary', 'Fixed salary'], ['daily', 'Daily wage']]} />
+      </section>
       <div className="stats">
         <Stat label="This month" value={sum(month)} tone="hero" note="Received till today" />
         <Stat label="This year" value={sum(year)} tone="good" note="1 Jan till today" />
       </div>
-      <p className="meta">Active income type: <strong>{modeName}</strong>. Change it in <Link href="/settings">Settings</Link>.</p>
       <div className="grid">
         <section className="card">
           <h2>This month and year by type</h2>

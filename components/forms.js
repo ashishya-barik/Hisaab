@@ -157,7 +157,7 @@ export function IncomeForm({ onDone }) {
       {kind === 'salary' && <Field label="Salary day of the month"><input {...bind('payDay')} type="number" min="1" max="31" required /></Field>}
       {kind !== 'extra' && <Field label="Start date"><input {...bind('start')} type="date" required /></Field>}
       <Field label="Remarks"><input {...bind('remarks')} maxLength={LIMIT} placeholder={kind === 'extra' ? 'Overtime, extra duty…' : 'Name of this income'} /></Field>
-      <p className="meta">Active income type: {mode === 'salary' ? 'Fixed salary' : 'Daily wage'}. You can change it in Settings.</p>
+      <p className="meta">Active income type: {mode === 'salary' ? 'Fixed salary' : 'Daily wage'}. You can change it at the top of the Income page.</p>
       <button className="btn">Save income</button>
     </form>
   );
