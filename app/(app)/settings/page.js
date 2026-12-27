@@ -7,23 +7,26 @@ import { PageHead, Segmented } from '@/components/ui';
 import Avatar from '@/components/Avatar';
 import ThemeSwitch from '@/components/ThemeSwitch';
 import { toast, confirmAction } from '@/lib/alert';
+import { api } from '@/lib/client';
 
 export default function SettingsPage() {
-  const { state, profile, saveProfile, currency, chooseCurrency, role, incomeMode, chooseIncomeMode } = useStore();
+  const { state, profile, saveProfile, currency, chooseCurrency, role, incomeMode, chooseIncomeMode, impersonator } = useStore();
   const [f, setF] = useState(profile);
   const file = useRef(null);
   const [pw, setPw] = useState({ current: '', next: '', again: '' });
   const [pwError, setPwError] = useState('');
   const pwBind = (name) => ({ id: `pw-${name}`, type: 'password', value: pw[name], onChange: (e) => setPw({ ...pw, [name]: e.target.value }) });
-  // Sample only: nothing is saved. The real check will run on the server.
-  const changePassword = (e) => {
+  const changePassword = async (e) => {
     e.preventDefault();
     if (pw.next.length < 8) return setPwError('The new password must be at least 8 characters.');
     if (pw.next === pw.current) return setPwError('The new password must be different from the current one.');
     if (pw.next !== pw.again) return setPwError('The new password and the confirm password do not match.');
-    setPwError('');
-    setPw({ current: '', next: '', again: '' });
-    toast('Password changed');
+    try {
+      await api('/api/profile/password', 'POST', { current: pw.current, next: pw.next });
+      setPwError('');
+      setPw({ current: '', next: '', again: '' });
+      toast('Password changed');
+    } catch (err) { setPwError(err.message); }
   };
   useEffect(() => setF(profile), [profile]);
   const bind = (name) => ({ id: name, value: f[name], onChange: (e) => setF({ ...f, [name]: e.target.value }) });
@@ -111,7 +114,7 @@ export default function SettingsPage() {
 
         <section className="card wide">
           <h2>Change password</h2>
-          <form onSubmit={changePassword}>
+          {impersonator ? <p className="meta">You are viewing this account as super admin, so the password cannot be changed here.</p> : <form onSubmit={changePassword}>
             <label className="field"><span>Current password</span><input {...pwBind('current')} autoComplete="current-password" required /></label>
             <div className="two">
               <label className="field"><span>New password</span><input {...pwBind('next')} autoComplete="new-password" required /></label>
@@ -119,7 +122,7 @@ export default function SettingsPage() {
             </div>
             {pwError && <p className="error" role="alert">{pwError}</p>}
             <button className="btn small">Change password</button>
-          </form>
+          </form>}
         </section>
       </div>
     </>
