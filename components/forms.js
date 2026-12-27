@@ -26,7 +26,7 @@ export function ExpenseForm({ onDone }) {
   // A loan payment always uses the amount set in the Loan module
   const amount = isLoan ? (loan ? String(loan.info.nextAmount) : '') : f.amount;
 
-  const save = (e) => {
+  const save = async (e) => {
     e.preventDefault();
     if (isLoan && !loan) return;
     const t = (v) => v.trim();
@@ -34,12 +34,12 @@ export function ExpenseForm({ onDone }) {
       : f.method === 'NEFT' ? { bank: f.bank, ref: t(f.ref) }
       : f.method === 'Card' ? { bank: f.bank, last4: t(f.last4) } : {};
     Object.keys(extra).forEach((k) => !extra[k] && delete extra[k]);
-    add('expenses', {
+    const saved = await add('expenses', {
       amount: +amount, category: f.category, method: f.method, date: f.date, extra,
       remarks: t(f.remarks) || (loan ? loan.name : ''),
       ...(loan ? { loanId: loan.id } : {}),
     });
-    onDone();
+    if (saved) onDone();
   };
   const pick = (name, label, list) => (
     <Field label={`${label} (optional)`}>
@@ -89,15 +89,16 @@ export function IncomeForm({ onDone }) {
   const mode = state.incomeMode;
   const [kind, setKind] = useState('extra');
   const [f, , bind] = useFields({ amount: '', remarks: '', date: TODAY, start: `${TODAY.slice(0, 7)}-01`, payDay: 1 });
-  const save = (e) => {
+  const save = async (e) => {
     e.preventDefault();
     const amount = +f.amount;
-    if (kind === 'extra') add('extras', { amount, date: f.date, remarks: f.remarks.trim() });
+    let saved;
+    if (kind === 'extra') saved = await add('extras', { amount, date: f.date, remarks: f.remarks.trim() });
     else {
       const name = f.remarks.trim() || (kind === 'salary' ? 'Fixed salary' : 'Daily wages');
-      add('sources', { kind, name, amount, start: f.start, end: '', ...(kind === 'salary' ? { payDay: +f.payDay } : {}) });
+      saved = await add('sources', { kind, name, amount, start: f.start, end: '', ...(kind === 'salary' ? { payDay: +f.payDay } : {}) });
     }
-    onDone();
+    if (saved) onDone();
   };
   return (
     <form onSubmit={save}>
@@ -133,11 +134,11 @@ export function LoanForm({ onDone }) {
   const count = +f.amount > 0 && +f.total > 0 && !tooHigh ? Math.ceil(+f.total / +f.amount) : 0;
   const auto = finishDate(f.start, +f.dueDay, count);
   const end = manual ? f.end : auto;
-  const save = (e) => {
+  const save = async (e) => {
     e.preventDefault();
     if (tooHigh) return;
-    add('loans', { type: f.type, name: f.name.trim(), total: +f.total, amount: +f.amount, dueDay: +f.dueDay, start: f.start, end, remarks: f.remarks.trim() });
-    onDone();
+    const saved = await add('loans', { type: f.type, name: f.name.trim(), total: +f.total, amount: +f.amount, dueDay: +f.dueDay, start: f.start, end, remarks: f.remarks.trim() });
+    if (saved) onDone();
   };
   return (
     <form onSubmit={save}>
