@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useStore } from '@/lib/store';
 import { TODAY, PAYMENT_METHODS, EXPENSE_TYPES } from '@/lib/data';
 import { range, expensesIn } from '@/lib/calc';
@@ -14,6 +15,13 @@ export default function Expenses() {
   const [category, setCategory] = useState('All');
   const [method, setMethod] = useState('All');
   const [open, setOpen] = useState(false);
+  // After an import, show the month the imported payments belong to
+  useEffect(() => {
+    try {
+      const a = sessionStorage.getItem('hisaab-expenses-anchor');
+      if (a) { sessionStorage.removeItem('hisaab-expenses-anchor'); setMode('month'); setAnchor(a); }
+    } catch (e) {}
+  }, []);
   const list = expensesIn(state, ...range(mode, anchor))
     .filter((x) => (category === 'All' || x.category === category) && (method === 'All' || x.method === method))
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -22,7 +30,7 @@ export default function Expenses() {
 
   return (
     <>
-      <PageHead title="Expenses" sub="Every payment you make" action={<button className="btn small" onClick={() => setOpen(true)}>+ Add expense</button>} />
+      <PageHead title="Expenses" sub="Every payment you make" action={<div className="head-actions"><Link className="btn small ghost" href="/expenses/import">Import UPI statement</Link><button className="btn small" onClick={() => setOpen(true)}>+ Add expense</button></div>} />
       <PeriodFilter mode={mode} setMode={setMode} anchor={anchor} setAnchor={setAnchor} />
       <label className="field"><span>Payment type</span>
         <select id="filter-type" value={category} onChange={(e) => setCategory(e.target.value)}>

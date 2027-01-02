@@ -52,7 +52,7 @@ export default function AppShell({ children }) {
   }, [isAdmin, path, router]);
 
   const link = ([key, label], close) => (
-    <Link key={key} href={`/${key}`} onClick={close} title={label} aria-current={path === `/${key}` || (key === 'settings' && path.startsWith('/settings/')) ? 'page' : undefined}>
+    <Link key={key} href={`/${key}`} onClick={close} title={label} aria-current={path === `/${key}` || path.startsWith(`/${key}/`) ? 'page' : undefined}>
       <Icon name={key} /><span>{label}</span>
     </Link>
   );
