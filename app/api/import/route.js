@@ -1,8 +1,9 @@
+import { NextResponse } from 'next/server';
 import { route, ok, fail } from '@/lib/api';
 import { getDb } from '@/lib/db';
 import { guard, ownerId } from '@/lib/records';
 import { IMPORT_APPS, MAX_ROWS, parseCsv, parseStatementText, withKeys } from '@/lib/upiImport';
-import { pdfToText, isPasswordError } from '@/lib/pdfText';
+import { pdfToText, passwordProblem } from '@/lib/pdfText';
 import { createDraft, draftSummary, draftView } from '@/lib/upiDrafts';
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -37,7 +38,7 @@ export const POST = route(async (request, { session }) => {
   let parsed;
   try {
     if (isPdf) {
-      const text = await pdfToText(buf);
+      const text = await pdfToText(buf, String(form.get('password') || '').slice(0, 200));
       const other = app === 'PhonePe' ? /google\s*pay|gpay/i : /phonepe/i;
       const own = app === 'PhonePe' ? /phonepe/i : /google\s*pay|gpay/i;
       if (other.test(text) && !own.test(text)) return fail(`This looks like a ${app === 'PhonePe' ? 'Google Pay' : 'PhonePe'} statement. Choose that app and upload it again.`);
@@ -47,7 +48,10 @@ export const POST = route(async (request, { session }) => {
       if (parsed.headerMissing) return fail('Could not find the columns in this CSV. It needs at least a Date column and an Amount (or Debit) column.');
     }
   } catch (e) {
-    if (isPasswordError(e)) return fail('This PDF is password protected. Remove the password, then upload it again.');
+    const locked = passwordProblem(e);
+    if (locked) { // the browser then asks for the password and sends the same file again
+      return NextResponse.json({ needsPassword: true, error: locked === 'wrong' ? 'That password did not open the PDF. Check it and try again.' : 'This statement is password protected. Enter its password to read it.' }, { status: 422 });
+    }
     if (e?.code === 'TOO_LONG') return fail('This statement has too many pages. Download a shorter period and try again.');
     console.error('[hisaab import]', e);
     return fail('Could not read this file. Download the statement again and try once more.');

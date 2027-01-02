@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FileUp, ArrowLeft, Trash2 } from 'lucide-react';
+import { FileUp, FileText, FileSpreadsheet, ArrowLeft, Trash2, UploadCloud, X } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { api } from '@/lib/client';
 import { toast, confirmAction, confirmDelete } from '@/lib/alert';
@@ -17,6 +17,7 @@ const HOW = {
   'Google Pay': 'Open Google Pay, tap your profile picture, open your transaction history or statement and download it as a PDF.',
 };
 const rupees = (n) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const sizeOf = (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 const STATUS = { new: ['New', 'on'], duplicate: ['Already added', ''], possible: ['May be added already', 'warn'] };
 
 export default function ImportStatement() {
@@ -25,10 +26,14 @@ export default function ImportStatement() {
   const [app, setApp] = useState('PhonePe');
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [locked, setLocked] = useState(false); // the PDF needs a password
+  const [pw, setPw] = useState('');
+  const [showPw, setShowPw] = useState(false);
   const [drafts, setDrafts] = useState([]);
   const [draft, setDraft] = useState(null); // the draft being checked
   const [pick, setPick] = useState({}); // row id -> { include, category, remarks }
   const fileInput = useRef(null);
+  const [drag, setDrag] = useState(false);
   const blocked = impersonator ? 'You are viewing this account as super admin, so changes are turned off.' : user.currency !== 'INR' ? 'UPI statements are in rupees. Change your currency to INR in Settings to import.' : '';
 
   useEffect(() => {
@@ -50,11 +55,18 @@ export default function ImportStatement() {
       const body = new FormData();
       body.append('app', app);
       body.append('file', file);
+      if (locked && pw) body.append('password', pw);
       const res = await fetch('/api/import', { method: 'POST', body });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) { window.location.assign('/login'); return; }
+      if (res.status === 422 && data.needsPassword) {
+        setLocked(true);
+        toast(data.error, locked ? 'error' : 'info');
+        setTimeout(() => document.getElementById('pdfpw')?.focus(), 50);
+        return;
+      }
       if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
-      setFile(null);
+      setFile(null); setLocked(false); setPw(''); setShowPw(false);
       if (fileInput.current) fileInput.current.value = '';
       setDrafts((l) => [{ id: data.draft.id, app: data.draft.app, fileName: data.draft.fileName, createdAt: data.draft.createdAt, count: data.draft.rows.length }, ...l]);
       open(data.draft);
@@ -75,6 +87,13 @@ export default function ImportStatement() {
       toast('Draft discarded');
     } catch (err) { toast(err.message, 'error'); }
   };
+
+  const choose = (f) => {
+    if (!f) return;
+    if (!/\.(pdf|csv)$/i.test(f.name)) { toast('Choose a PDF or CSV statement.', 'error'); return; }
+    setFile(f); setLocked(false); setPw('');
+  };
+  const clearFile = () => { setFile(null); setLocked(false); setPw(''); if (fileInput.current) fileInput.current.value = ''; };
 
   const set = (id, patch) => setPick((p) => ({ ...p, [id]: { ...p[id], ...patch } }));
   const chosen = draft ? draft.rows.filter((r) => r.status !== 'duplicate' && pick[r.id]?.include) : [];
@@ -158,10 +177,39 @@ export default function ImportStatement() {
               <Segmented label="UPI app" value={app} onChange={setApp} options={APPS.map((a) => [a, a])} />
               <p className="meta">{HOW[app]} Menu names can differ between app versions.</p>
             </div>
-            <div className="field"><span>2. Upload the statement (PDF or CSV, up to 5 MB)</span>
-              <input ref={fileInput} id="statement" type="file" accept=".pdf,.csv,application/pdf,text/csv" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+            <div className="field"><span>2. Upload the statement</span>
+              <div className={`drop${drag ? ' over' : ''}${file ? ' has' : ''}`}
+                onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+                onDrop={(e) => { e.preventDefault(); setDrag(false); choose(e.dataTransfer.files?.[0]); }}>
+                <input ref={fileInput} id="statement" className="drop-input" type="file" accept=".pdf,.csv,application/pdf,text/csv" onChange={(e) => choose(e.target.files?.[0])} />
+                {!file ? (
+                  <label htmlFor="statement" className="drop-empty">
+                    <span className="drop-ico"><UploadCloud size={26} strokeWidth={1.8} aria-hidden="true" /></span>
+                    <strong>Drop your statement here</strong>
+                    <span className="drop-sub">or <u>browse from your device</u></span>
+                    <span className="drop-types">PDF or CSV · up to 5 MB</span>
+                  </label>
+                ) : (
+                  <div className="drop-file">
+                    <span className={`drop-type ${/\.pdf$/i.test(file.name) ? 'pdf' : 'csv'}`}>
+                      {/\.pdf$/i.test(file.name) ? <FileText size={24} strokeWidth={1.8} aria-hidden="true" /> : <FileSpreadsheet size={24} strokeWidth={1.8} aria-hidden="true" />}
+                    </span>
+                    <span className="drop-meta"><strong title={file.name}>{file.name}</strong><span>{file.name.split('.').pop().toUpperCase()} · {sizeOf(file.size)} · Ready to read</span></span>
+                    <button type="button" className="drop-x" onClick={clearFile} aria-label="Remove file"><X size={18} aria-hidden="true" /></button>
+                  </div>
+                )}
+              </div>
             </div>
-            <button className="btn" disabled={!file || busy} aria-busy={busy}><FileUp size={18} aria-hidden="true" style={{ verticalAlign: '-4px' }} /> {busy ? 'Reading statement…' : 'Read statement'}</button>
+            {locked && (
+              <div className="field"><span>3. This PDF is password protected</span>
+                <div className="imp-pw">
+                  <input id="pdfpw" type={showPw ? 'text' : 'password'} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="off" maxLength={200} placeholder="Statement password" aria-label="PDF password" />
+                  <button type="button" className="chip-btn" onClick={() => setShowPw(!showPw)}>{showPw ? 'Hide' : 'Show'}</button>
+                </div>
+                <p className="meta">Enter the password that opens this PDF. It is used once to read the file and is not saved.</p>
+              </div>
+            )}
+            <button className="btn" disabled={!file || busy || (locked && !pw)} aria-busy={busy}><FileUp size={18} aria-hidden="true" style={{ verticalAlign: '-4px' }} /> {busy ? 'Reading statement…' : 'Read statement'}</button>
             <ul className="meta imp-rules">
               <li>Only payments you sent that succeeded are imported. Money you received, and failed or pending payments, are left out.</li>
               <li>You check everything in a draft first. Payments already in Hisaab are skipped, so importing the same month again is safe.</li>

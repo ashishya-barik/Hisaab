@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { FileUp } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { TODAY, PAYMENT_METHODS, EXPENSE_TYPES } from '@/lib/data';
 import { range, expensesIn } from '@/lib/calc';
@@ -30,7 +31,7 @@ export default function Expenses() {
 
   return (
     <>
-      <PageHead title="Expenses" sub="Every payment you make" action={<div className="head-actions"><Link className="btn small ghost" href="/expenses/import">Import UPI statement</Link><button className="btn small" onClick={() => setOpen(true)}>+ Add expense</button></div>} />
+      <PageHead title="Expenses" sub="Every payment you make" action={<div className="head-actions"><Link className="icon-btn" href="/expenses/import" aria-label="Import UPI statement" data-tip="Import UPI statement"><FileUp size={20} strokeWidth={1.9} aria-hidden="true" /></Link><button className="btn small" onClick={() => setOpen(true)}>+ Add expense</button></div>} />
       <PeriodFilter mode={mode} setMode={setMode} anchor={anchor} setAnchor={setAnchor} />
       <label className="field"><span>Payment type</span>
         <select id="filter-type" value={category} onChange={(e) => setCategory(e.target.value)}>

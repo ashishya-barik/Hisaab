@@ -425,3 +425,46 @@ input[aria-invalid='true'] { border-color: var(--bad); }
 .imp-bar-actions { display: flex; gap: 8px; margin-left: auto; }
 .imp-bar .btn:disabled { opacity: 0.5; }
 @media (min-width: 900px) { .imp-bar { bottom: 16px; } .imp-main { flex-direction: row; flex-wrap: wrap; align-items: center; } .imp-top { flex-basis: 100%; } .imp-remarks { flex: 1 1 220px; width: auto; } .imp-cat { flex: 0 0 170px; width: auto; } }
+
+.imp-pw { display: flex; gap: 8px; align-items: center; }
+.imp-pw input { flex: 1; min-width: 0; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font-size: 1rem; }
+
+/* Small icon button with a hover title (Expenses: import) and one-line header actions */
+.head-actions { flex-wrap: nowrap; align-items: center; }
+.icon-btn { position: relative; display: inline-grid; place-items: center; flex: none; width: 42px; height: 42px; border: 0; border-radius: 12px; background: var(--soft); color: var(--ink); transition: background 0.2s, transform 0.2s; }
+.icon-btn:hover { background: var(--line); transform: translateY(-1px); }
+.icon-btn::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); right: 0; padding: 6px 10px; border-radius: 8px; background: #1c1c1c; color: #fff; font-size: 0.75rem; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(-4px); transition: opacity 0.15s, transform 0.15s; z-index: 20; }
+.icon-btn:hover::after, .icon-btn:focus-visible::after { opacity: 1; transform: none; }
+@media (max-width: 899px) { .icon-btn { width: 44px; height: 44px; } .head-actions { gap: 8px; } .page-head { flex-wrap: nowrap; } .page-head > div:first-child { min-width: 0; } }
+
+/* Mobile bottom bar: the + button is a centred, bold plus */
+.fab { display: grid; place-items: center; padding: 0; }
+.fab svg { width: 28px; height: 28px; stroke-width: 3.2; display: block; }
+
+/* Sidebar user card: initials sit in the middle of the circle */
+.user .avatar { display: grid; place-items: center; flex-direction: row; line-height: 1; text-align: center; }
+
+/* Statement file chooser */
+.drop { position: relative; border: 2px dashed var(--line); border-radius: 18px; background: var(--soft); transition: border-color 0.2s, background 0.2s, box-shadow 0.2s; }
+.drop:hover, .drop.over { border-color: var(--accent); background: var(--card); }
+.drop.over { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+.drop:focus-within { border-color: var(--accent); }
+.drop.has { border-style: solid; background: var(--card); }
+.drop-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip-path: inset(50%); }
+.drop-empty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px 16px; text-align: center; cursor: pointer; }
+.drop-empty strong { font-size: 1rem; color: var(--ink); }
+.drop-sub { font-size: 0.88rem; color: var(--mute); }
+.drop-sub u { color: var(--accent); text-underline-offset: 3px; font-weight: 600; }
+.drop-types { margin-top: 6px; padding: 4px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 0.75rem; color: var(--mute); }
+.drop-ico { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 6px; border-radius: 16px; background: linear-gradient(135deg, var(--c1), var(--c2)); color: var(--on); box-shadow: inset 0 0 0 1px var(--edge); animation: drop-bob 3s ease-in-out infinite; }
+@keyframes drop-bob { 50% { transform: translateY(-4px); } }
+.drop-file { display: flex; align-items: center; gap: 14px; padding: 14px; }
+.drop-type { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 14px; color: #fff; }
+.drop-type.pdf { background: linear-gradient(135deg, #d94a4a, #b02a3a); }
+.drop-type.csv { background: linear-gradient(135deg, #1f9d7a, #137a61); }
+.drop-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.drop-meta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.drop-meta span { font-size: 0.8rem; color: var(--mute); }
+.drop-x { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--soft); color: var(--mute); }
+.drop-x:hover { background: var(--line); color: var(--bad); }
+@media (prefers-reduced-motion: reduce) { .drop-ico { animation: none; } }
